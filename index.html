@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>食光地圖</title>
+    
+    <!-- === 設定小工具圖標 (Favicon & App Icon) === -->
+    <link rel="icon" type="image/png" href="image.png">
+    <link rel="apple-touch-icon" href="image.png">
+    
+    <!-- 引入 Tailwind CSS (快速排版) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Google Fonts (字體) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Lucide Icons (圖標庫) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 選項卡選中狀態：橘色邊框 + 淺橘背景 */
+        .option-card.selected {
+            background-color: #fff7ed; /* orange-50 */
+            border-color: #f97316; /* orange-500 */
+            color: #c2410c; /* orange-700 */
+            box-shadow: 0 4px 6px -1px rgba(249, 115, 22, 0.15), 0 2px 4px -1px rgba(249, 115, 22, 0.1);
+        }
+        
+        /* 未選中狀態：白色背景 + 灰色邊框 */
+        .option-card {
+            background-color: #ffffff;
+            border-color: transparent; /* 預設無邊框或極淡 */
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+        
+        /* 轉盤動畫 */
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+        .slot-active {
+            animation: bounce 0.1s infinite alternate;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-gray-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- === 頂部 Header === -->
+    <header class="bg-white shadow-sm z-10 p-4 pt-10 pb-4 text-center relative overflow-hidden flex-shrink-0">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 via-yellow-500 to-amber-500"></div>
+        
+        <h1 class="text-2xl font-black text-gray-900 flex items-center justify-center gap-2 tracking-tight">
+            <i data-lucide="map" class="text-orange-500"></i>
+            食光地圖
+        </h1>
+        
+        <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 rounded-full border border-gray-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
+            <p class="text-[10px] font-bold text-gray-400 tracking-wide uppercase">
+                開發者 by ANSON & Gemini
+            </p>
+        </div>
+    </header>
+
+    <!-- === 主要內容區 === -->
+    <main class="flex-1 overflow-y-auto p-4 pb-32 no-scrollbar space-y-5">
+        
+        <!-- Step 1: 用餐情境 -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100/50">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="bg-orange-100 text-orange-700 text-xs font-bold px-2 py-1 rounded-full">Step 1</span>
+                <h2 class="font-bold text-lg text-gray-800">用餐情境</h2>
+            </div>
+            <!-- 按鈕網格容器 -->
+            <div class="grid grid-cols-2 gap-3" id="scenario-options">
+                <!-- Javascript 會產生內容 -->
+            </div>
+        </section>
+
+        <!-- Step 2: 食物類別 -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100/50">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="bg-orange-100 text-orange-700 text-xs font-bold px-2 py-1 rounded-full">Step 2</span>
+                <h2 class="font-bold text-lg text-gray-800">想吃哪一國？</h2>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar" id="category-options">
+                <!-- Javascript 會產生內容 -->
+            </div>
+        </section>
+        
+        <!-- Optional: 自訂關鍵字 -->
+        <section class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100/50">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-1 rounded-full">Optional</span>
+                <h2 class="font-bold text-lg text-gray-800">補充需求</h2>
+            </div>
+            <input type="text" id="custom-keyword" placeholder="例如：東區、不要香菜、有貓..." 
+                   class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all placeholder-gray-400">
+        </section>
+
+        <!-- 底部版權 -->
+        <div class="text-center py-4 opacity-30">
+            <p class="text-[10px] text-gray-500">
+                開發者 by ANSON & Gemini
+            </p>
+        </div>
+
+    </main>
+
+    <!-- === 底部固定按鈕區 === -->
+    <div class="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-gray-100 p-4 pb-8 shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)] z-20">
+        <div class="flex gap-3 max-w-md mx-auto">
+            <button onclick="handleRandomPick()" class="btn-press flex-1 bg-gradient-to-r from-orange-400 to-red-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-orange-200/50 flex items-center justify-center gap-2 text-lg">
+                <i data-lucide="sparkles"></i>
+                幫我選
+            </button>
+            <button onclick="handleSearch()" class="btn-press flex-1 bg-gray-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-gray-200/50 flex items-center justify-center gap-2 text-lg">
+                <i data-lucide="search"></i>
+                直接搜
+            </button>
+        </div>
+    </div>
+
+    <!-- === 隨機結果 Modal === -->
+    <div id="result-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 text-center transform scale-95 transition-all duration-300 relative overflow-hidden shadow-2xl">
+            <div class="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-orange-50 to-white -z-10"></div>
+            
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 bg-white rounded-full p-1">
+                <i data-lucide="x" size="20"></i>
+            </button>
+
+            <div class="mt-2 mb-4 flex justify-center">
+                <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 shadow-inner">
+                    <i data-lucide="map-pin" size="32"></i>
+                </div>
+            </div>
+
+            <h3 class="text-gray-500 text-sm font-medium mb-1">食光指引你吃...</h3>
+            
+            <div class="h-20 flex items-center justify-center mb-4">
+                <div id="slot-machine-text" class="text-4xl font-black text-gray-800 tracking-tight">
+                    <!-- 滾動文字 -->
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button id="modal-search-btn" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-orange-200 transition-all active:scale-95">
+                    <i data-lucide="navigation"></i>
+                    出發探索
+                </button>
+                <button onclick="handleRandomPick()" class="w-full text-gray-500 font-medium py-2 rounded-xl text-sm hover:bg-gray-50 hover:text-gray-800 transition-colors">
+                    再感應一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 資料設定 (圖標代碼已更新為更直覺的樣式)
+        const scenarios = [
+            { id: 'casual', label: '任意挑選', icon: 'utensils-crossed', query: '平價美食' },
+            { id: 'solo', label: '單人時光', icon: 'armchair', query: '單人友善餐廳' }, // 改用沙發椅代表愜意
+            { id: 'date', label: '浪漫時分', icon: 'heart', query: '氣氛餐廳' },
+            { id: 'group', label: '聚會時光', icon: 'users-round', query: '聚餐餐廳' },
+            { id: 'late', label: '深夜食堂', icon: 'moon-star', query: '宵夜' },
+            { id: 'cafe', label: '午後點心', icon: 'coffee', query: '咖啡廳 甜點' }
+        ];
+
+        const categories = [
+            { id: 'all', label: '不拘', query: '' },
+            { id: 'chinese', label: '中式', query: '中式料理' },
+            { id: 'japanese', label: '日式', query: '日式料理' },
+            { id: 'western', label: '西式', query: '義大利麵 漢堡' },
+            { id: 'korean', label: '韓式', query: '韓式料理' },
+            { id: 'hotpot', label: '火鍋', query: '火鍋' },
+            { id: 'thai', label: '泰式', query: '泰式料理' }
+        ];
+
+        const randomFoods = [
+            "拉麵", "咖哩飯", "義大利麵", "壽司", "火鍋", 
+            "漢堡", "牛排", "滷肉飯", "牛肉麵", "水餃", 
+            "泰式料理", "韓式炸雞", "鐵板燒", "自助餐", "披薩",
+            "早午餐", "燒肉", "居酒屋", "越南河粉", "炒飯", "麥當勞", "鹹酥雞", "臭豆腐"
+        ];
+
+        let selectedScenario = scenarios[0];
+        let selectedCategory = categories[0];
+
+        function init() {
+            // 產生情境按鈕 (優化版面)
+            const scenarioContainer = document.getElementById('scenario-options');
+            scenarios.forEach(s => {
+                const btn = document.createElement('button');
+                // 動態 CSS class: 
+                // w-full aspect-[4/3]: 保持方形比例
+                // text-gray-400: 未選中時圖示為灰色
+                btn.className = `option-card relative border-2 transition-all duration-200 rounded-2xl flex flex-col items-center justify-center gap-3 w-full aspect-[4/3] ${s.id === selectedScenario.id ? 'selected' : 'text-gray-400 border-transparent'}`;
+                
+                // 插入 Icon 和 文字 (Icon 加大至 w-8 h-8)
+                btn.innerHTML = `
+                    <i data-lucide="${s.icon}" class="w-8 h-8 transition-colors duration-200"></i>
+                    <span class="font-bold text-sm tracking-wide">${s.label}</span>
+                `;
+                
+                btn.onclick = () => selectScenario(s, btn);
+                scenarioContainer.appendChild(btn);
+            });
+
+            // 產生類別按鈕
+            const categoryContainer = document.getElementById('category-options');
+            categories.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = `option-card border border-gray-200 bg-white px-5 py-2.5 rounded-full flex-shrink-0 text-sm font-medium transition-all duration-200 ${c.id === selectedCategory.id ? 'selected' : 'text-gray-600 hover:bg-gray-50'}`;
+                btn.innerText = c.label;
+                btn.onclick = () => selectCategory(c, btn);
+                categoryContainer.appendChild(btn);
+            });
+
+            // 確保第一個選項預設有顏色
+            const firstScenarioBtn = scenarioContainer.firstChild;
+            if(firstScenarioBtn) {
+                // 不需額外操作，因為上面的 class 邏輯已經處理了 'selected' 狀態的顏色
+            }
+
+            // 重要：呼叫 lucide 渲染圖示
+            lucide.createIcons();
+        }
+
+        function selectScenario(scenario, btnElement) {
+            selectedScenario = scenario;
+            
+            // 移除其他按鈕的 selected 樣式，回歸灰色
+            document.querySelectorAll('#scenario-options .option-card').forEach(el => {
+                el.className = `option-card relative border-2 transition-all duration-200 rounded-2xl flex flex-col items-center justify-center gap-3 w-full aspect-[4/3] text-gray-400 border-transparent`;
+            });
+            
+            // 加入當前按鈕的 selected 樣式
+            btnElement.className = `option-card relative border-2 transition-all duration-200 rounded-2xl flex flex-col items-center justify-center gap-3 w-full aspect-[4/3] selected`;
+            
+            // 重新渲染圖示 (以防萬一樣式沒吃進去)
+            lucide.createIcons();
+        }
+
+        function selectCategory(category, btnElement) {
+            selectedCategory = category;
+            document.querySelectorAll('#category-options .option-card').forEach(el => el.classList.remove('selected'));
+            btnElement.classList.add('selected');
+        }
+
+        function generateSearchUrl(finalKeyword) {
+            const customInput = document.getElementById('custom-keyword').value.trim();
+            let queryParts = [];
+            
+            if (selectedScenario.query) queryParts.push(selectedScenario.query);
+            if (selectedCategory.query && selectedCategory.id !== 'all') queryParts.push(selectedCategory.query);
+            if (finalKeyword) queryParts.push(finalKeyword);
+            if (customInput) queryParts.push(customInput);
+
+            if (queryParts.length === 0) queryParts.push("附近美食");
+
+            return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryParts.join(' '))}`;
+        }
+
+        function handleSearch() {
+            window.open(generateSearchUrl(''), '_blank');
+        }
+
+        function handleRandomPick() {
+            const modal = document.getElementById('result-modal');
+            const slotText = document.getElementById('slot-machine-text');
+            const searchBtn = document.getElementById('modal-search-btn');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+
+            let counter = 0;
+            let maxCount = 20;
+            let speed = 50;
+            
+            searchBtn.disabled = true;
+            searchBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            searchBtn.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> 正在接收美食電波...';
+            lucide.createIcons();
+
+            const runSlot = () => {
+                const randomFood = randomFoods[Math.floor(Math.random() * randomFoods.length)];
+                slotText.innerText = randomFood;
+                slotText.classList.add('slot-active');
+                
+                counter++;
+                
+                if (counter < maxCount) {
+                    speed += counter * 1.5; 
+                    setTimeout(runSlot, 50 + (counter * 5));
+                } else {
+                    slotText.classList.remove('slot-active');
+                    finishPick(slotText.innerText);
+                }
+            };
+            
+            runSlot();
+        }
+
+        function finishPick(resultFood) {
+            const searchBtn = document.getElementById('modal-search-btn');
+            searchBtn.disabled = false;
+            searchBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            searchBtn.innerHTML = `<i data-lucide="navigation"></i> 搜「${resultFood}」`;
+            lucide.createIcons();
+
+            searchBtn.onclick = () => {
+                window.open(generateSearchUrl(resultFood), '_blank');
+            };
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('result-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('div').classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        document.getElementById('result-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'result-modal') closeModal();
+        });
+
+        // 頁面載入後初始化
+        init();
+        
+    </script>
+</body>
+</html>
